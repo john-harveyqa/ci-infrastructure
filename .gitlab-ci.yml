@@ -1,0 +1,23 @@
+stages: [isolation, docker]
+default:
+  tags: [owned-linux, linux, docker]
+  interruptible: true
+isolation:
+  stage: isolation
+  image: node:24-bookworm
+  script:
+    - >-
+      node -e 'const f=require("fs"); const a=require("assert"); a.equal(f.readFileSync("/sys/fs/cgroup/memory.max","utf8").trim(),"3221225472"); const [q,p]=f.readFileSync("/sys/fs/cgroup/cpu.max","utf8").trim().split(" ").map(Number); a(q/p<=3); a(!f.existsSync("/var/run/docker.sock")); a(!f.existsSync("/Users/johnharvieux")); console.log("Isolation and resource limits verified",process.arch,process.version)'
+rootless_docker:
+  stage: docker
+  image: docker:28.5.1-cli
+  services:
+    - name: docker:28.5.1-dind-rootless
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - 'test ! -S /var/run/docker.sock'
+    - 'docker info --format "{{json .SecurityOptions}}" | grep rootless'
+    - 'docker run --rm hello-world'
