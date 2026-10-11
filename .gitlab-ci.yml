@@ -19,5 +19,16 @@ rootless_docker:
     DOCKER_TLS_CERTDIR: ""
   script:
     - 'test ! -S /var/run/docker.sock'
-    - 'docker info --format "{{json .SecurityOptions}}" | grep rootless'
+    - |
+      attempt=0
+      until timeout 2 docker info --format '{{json .SecurityOptions}}' > /tmp/docker-info.json 2>/tmp/docker-readiness-error; do
+        attempt=$((attempt + 1))
+        if [ "$attempt" -ge 15 ]; then
+          cat /tmp/docker-readiness-error >&2
+          echo "Docker API did not become ready within the bounded startup window" >&2
+          exit 1
+        fi
+        sleep 1
+      done
+      grep rootless /tmp/docker-info.json
     - 'docker run --rm hello-world'
