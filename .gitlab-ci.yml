@@ -32,3 +32,11 @@ rootless_docker:
       done
       grep rootless /tmp/docker-info.json
     - 'docker run --rm hello-world'
+
+build_memory_isolation:
+  stage: isolation
+  tags: [atc, owned-build-4g, linux]
+  image: node:24-bookworm@sha256:3d27e5c11e5786e309ec3e03f93ae536eb36e6e5eb3714d5eb3300a36157add0
+  script:
+    - >-
+      node -e 'const f=require("fs"); const a=require("assert"); a.equal(f.readFileSync("/sys/fs/cgroup/memory.max","utf8").trim(),"4294967296"); const [q,p]=f.readFileSync("/sys/fs/cgroup/cpu.max","utf8").trim().split(" ").map(Number); a(q/p<=3); a(!f.existsSync("/var/run/docker.sock")); a(!f.existsSync("/Users/johnharvieux")); const c=/^CapEff:\s*(\w+)/m.exec(f.readFileSync("/proc/self/status","utf8")); a(c); a((BigInt("0x"+c[1]) & (1n<<21n))===0n); console.log("Build-only isolation and 4 GiB limit verified",process.arch,process.version)'
