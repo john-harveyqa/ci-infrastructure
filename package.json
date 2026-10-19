@@ -1,0 +1,29 @@
+{
+  "name": "@harvieux/verify-guard",
+  "version": "1.0.0",
+  "description": "Host-level verify lock and load annotation shared by AoP, Harvey and ATC (ci-infrastructure#2).",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "verify-guard": "./verify-guard.mjs"
+  },
+  "exports": {
+    ".": "./src/guard.mjs"
+  },
+  "files": [
+    "verify-guard.mjs",
+    "src/",
+    "docs/"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/harvieux-enterprises-group/ci-infrastructure.git"
+  },
+  "license": "UNLICENSED"
+}

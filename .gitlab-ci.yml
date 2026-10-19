@@ -1,4 +1,4 @@
-stages: [isolation, docker]
+stages: [isolation, docker, package]
 default:
   tags: [owned-linux, linux, docker]
   interruptible: true
@@ -40,3 +40,17 @@ build_memory_isolation:
   script:
     - >-
       node -e 'const f=require("fs"); const a=require("assert"); a.equal(f.readFileSync("/sys/fs/cgroup/memory.max","utf8").trim(),"4294967296"); const [q,p]=f.readFileSync("/sys/fs/cgroup/cpu.max","utf8").trim().split(" ").map(Number); a(q/p<=3); a(!f.existsSync("/var/run/docker.sock")); a(!f.existsSync("/Users/johnharvieux")); const c=/^CapEff:\s*(\w+)/m.exec(f.readFileSync("/proc/self/status","utf8")); a(c); a((BigInt("0x"+c[1]) & (1n<<21n))===0n); console.log("Build-only isolation and 4 GiB limit verified",process.arch,process.version)'
+
+# @harvieux/verify-guard (ci-infrastructure#2): the package's own unit tests, plus one run of the bin
+# so the CI path (lock skipped, annotation printed) is exercised on a real runner. Zero dependencies,
+# so no install step. owned-light: a config-free Node job needs no Docker and no heavy VM slot.
+# Last stage with `needs: []`: starts immediately, and never gates or reorders the jobs above.
+verify_guard_tests:
+  stage: package
+  needs: []
+  tags: [owned-light]
+  image: node:24-bookworm@sha256:3d27e5c11e5786e309ec3e03f93ae536eb36e6e5eb3714d5eb3300a36157add0
+  script:
+    - node --version
+    - node --test
+    - node verify-guard.mjs node -e 'console.log("verify-guard CI smoke ok")'
