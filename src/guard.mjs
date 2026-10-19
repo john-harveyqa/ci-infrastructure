@@ -387,7 +387,7 @@ export async function run(
     log(
       `verify-guard: load is ${degrade.perCore.toFixed(2)}x cores at start — exporting ${DEGRADE_VAR}=${degrade.threads}` +
         ` (half of ${cores} cores) to reduce worker count. The run proceeds regardless of load.` +
-        ` (Read by vitest <=3 threads/vmThreads pools only.)`,
+        ` (Read by vitest 4 only; vitest <= 3 ignores it.)`,
     );
   } else if (degrade.reason !== "below threshold") {
     log(`verify-guard: load is ${degrade.perCore.toFixed(2)}x cores at start — not degrading: ${degrade.reason}.`);
