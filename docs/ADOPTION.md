@@ -50,7 +50,7 @@ script:
   - pnpm exec verify-guard pnpm test
 ```
 
-## 4. CI access to this private repo — prerequisite
+## 4. CI access to this private repo — prerequisite (ci-infrastructure#5)
 
 `ci-infrastructure` is **private**, and its CI/CD job-token inbound allowlist currently contains only
 itself. A consumer's CI `pnpm install` cannot fetch the dependency until both of these are done:
@@ -91,4 +91,4 @@ Nothing else is configurable, deliberately. Contract details: [LOCK-CONTRACT.md]
 - **AoP** — new adoption. AoP's verify was the measured load *source* of the 2026-10-17 cross-repo
   failure, so AoP taking the lock is what makes the lock function.
 - **All three** — the degrade export (`VITEST_MAX_THREADS`) has no effect on any current suite; see
-  LOCK-CONTRACT.md, "Known gaps". It is harmless to adopt with it in place.
+  LOCK-CONTRACT.md, "Known gaps", and ci-infrastructure#4. It is harmless to adopt with it in place.

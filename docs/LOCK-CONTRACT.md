@@ -160,7 +160,7 @@ Classify a suspect failure by **what it asserts about**, not by whether an asser
   suites**. Broadening it is not a free fix: `VITEST_MAX_FORKS` / `VITEST_MAX_WORKERS` override the
   config file's own values, so exporting `VITEST_MAX_FORKS=5` would *raise* Harvey's deliberate
   `maxForks: 1` heavy-CLI run to five — and Harvey measured "throttling the pool does not help" for the
-  light suite (vitest.config.ts). Tracked as a follow-up issue on this repo.
+  light suite (vitest.config.ts). Tracked as ci-infrastructure#4.
 - **Not yet recorded:** active colima profiles and concurrent runner jobs, which ci-infrastructure#2
   lists alongside load. 1.0.0 records load and cores only.
 - **Green runs leave no per-file margin.** vitest's default non-TTY reporter prints a file's wall time
