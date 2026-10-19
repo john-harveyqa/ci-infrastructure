@@ -59,8 +59,15 @@ itself. A consumer's CI `pnpm install` cannot fetch the dependency until both of
    *Settings → CI/CD → Job token permissions* allowlist.
 2. **Each consumer's CI, before `pnpm install`:**
    ```yaml
-   - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/".insteadOf "https://gitlab.com/"
+   - test -n "$CI_JOB_TOKEN" && git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/".insteadOf "https://gitlab.com/"
    ```
+   **Never run this on the host.** The `test -n` guard is not decoration: run with `CI_JOB_TOKEN`
+   unset it writes `gitlab-ci-token:@gitlab.com` (an empty credential) into the *user's* global
+   gitconfig, silently breaking every later fetch and push to the rewritten URL. This happened
+   during adoption on 2026-10-19 — the host's pushes to ci-infrastructure failed with
+   `HTTP Basic: Access denied` until the stray entry was removed with
+   `git config --global --unset-all 'url.…insteadof'`. In CI containers the global config is
+   ephemeral, but on a shell executor (or the host) it persists.
 
 Locally, the HTTPS URL authenticates through whatever git credential helper serves gitlab.com
 (`glab auth setup-git` configures one). Verify the first CI install in each repo explicitly — the
