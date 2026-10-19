@@ -1,6 +1,6 @@
 {
   "name": "@harvieux/verify-guard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Host-level verify lock and load annotation shared by AoP, Harvey and ATC (ci-infrastructure#2).",
   "private": true,
   "type": "module",

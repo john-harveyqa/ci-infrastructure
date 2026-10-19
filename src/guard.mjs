@@ -34,8 +34,8 @@
 //   2. DEGRADE, NEVER REFUSE. This host is busy by design; a guard that refused to run above a load
 //      threshold would be routed around, and a lock an agent trivially bypasses is not a lock. When
 //      the per-core load at start is already in the measured false-failure range (>= 2.0) and the
-//      caller has not chosen a worker count, VITEST_MAX_THREADS is exported to the child at half the
-//      cores. Announced on stderr. The run always proceeds.
+//      caller has not chosen a worker count (nor set HARVIEUX_VERIFY_NO_DEGRADE), VITEST_MAX_WORKERS
+//      is exported to the child at half the cores. Announced on stderr. The run always proceeds.
 //
 //   3. LOAD ANNOTATION on every run, CI included. The 1-minute load is sampled through the run and
 //      summarised on exit (start/peak/median/p95/end, peak as a multiple of cores, share of samples
@@ -77,7 +77,8 @@ export const BUCKET_S = 60;
 /** Environment variables this guard reads. Generic names: the guard belongs to no one repo. */
 export const ENV_NO_LOCK = "HARVIEUX_VERIFY_NO_LOCK";
 export const ENV_WAIT_MS = "HARVIEUX_VERIFY_WAIT_MS";
-export const DEGRADE_VAR = "VITEST_MAX_THREADS";
+export const ENV_NO_DEGRADE = "HARVIEUX_VERIFY_NO_DEGRADE";
+export const DEGRADE_VAR = "VITEST_MAX_WORKERS";
 
 /** availableParallelism respects affinity/cgroup limits where cpus() does not; fall back for safety. */
 export function hostCores() {
@@ -153,15 +154,18 @@ export function loadVerdict(load, cores) {
 
 /**
  * Degrade, don't refuse. Returns what to export to the child, or why nothing is exported. An
- * existing VITEST_MAX_THREADS is the caller's explicit choice and is never overridden.
+ * existing VITEST_MAX_WORKERS is the caller's explicit choice and is never overridden, and
+ * HARVIEUX_VERIFY_NO_DEGRADE declines the export entirely.
  *
- * Scope, stated plainly: vitest reads VITEST_MAX_THREADS for its `threads` / `vmThreads` pools on
- * vitest <= 3 only. It does not reach the `forks` pool (vitest 3's default) nor vitest 4, which reads
- * VITEST_MAX_WORKERS. See docs/LOCK-CONTRACT.md, "Known gaps".
+ * Scope, stated plainly: vitest 4 (ATC, AoP) honours VITEST_MAX_WORKERS; vitest <= 3 (Harvey) ignores
+ * it, so there the export is announced but inert. It also OVERRIDES a config file's own maxWorkers,
+ * upward as well as downward — a run whose config pins a low count must set the no-degrade variable.
+ * See docs/LOCK-CONTRACT.md, "Degrade, never refuse" and "Known gaps".
  */
 export function degradeDecision({ env = process.env, startLoad, cores }) {
   const pc = perCore(startLoad, cores);
   if (pc < CONTENDED_PER_CORE) return { apply: false, perCore: pc, reason: "below threshold" };
+  if (env[ENV_NO_DEGRADE]) return { apply: false, perCore: pc, reason: `${ENV_NO_DEGRADE} is set` };
   const existing = env[DEGRADE_VAR];
   if (existing !== undefined && existing !== "") {
     return { apply: false, perCore: pc, reason: `${DEGRADE_VAR}=${existing} already set` };

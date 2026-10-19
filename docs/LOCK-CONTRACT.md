@@ -89,11 +89,17 @@ The guard **never refuses to run**, at any load (operator decision, ci-infrastru
 busy by design, and a refusal would be routed around).
 
 Instead, after the lock is resolved: if the 1-minute load at start is **≥ 2.0 per core** and
-`VITEST_MAX_THREADS` is unset or empty, the guard exports `VITEST_MAX_THREADS = max(1, floor(cores /
+`VITEST_MAX_WORKERS` is unset or empty, the guard exports `VITEST_MAX_WORKERS = max(1, floor(cores /
 2))` into the **child's** environment (the caller's is not mutated) and announces it on stderr and in
-the annotation. An existing `VITEST_MAX_THREADS` is the caller's choice and is never overridden; the
-annotation records that the degrade was declined and why. Applies in CI too — same behaviour
-everywhere. Cores are `os.availableParallelism()`.
+the annotation. An existing `VITEST_MAX_WORKERS` is the caller's choice and is never overridden, and
+`HARVIEUX_VERIFY_NO_DEGRADE=1` declines the export entirely; either way the annotation records that
+the degrade was declined and why. Applies in CI too — same behaviour everywhere. Cores are
+`os.availableParallelism()`.
+
+One caveat vitest 4 adopters must know: `VITEST_MAX_WORKERS` **overrides the config file's own
+`maxWorkers`**, upward as well as downward. A run whose config deliberately pins a low worker count
+(the shape of Harvey's `maxForks: 1` heavy-CLI job) must set `HARVIEUX_VERIFY_NO_DEGRADE=1` for that
+invocation, or the degrade could raise it under load — the opposite of its purpose.
 
 See **Known gaps** for what this variable does and does not reach.
 
@@ -108,7 +114,7 @@ verify-guard: host: 10 cores · elapsed 145s · exit 1 · lock held, waited 12s 
 verify-guard: 1-min load: start 8.10 · peak 22.03 at t=120s · median 14.20 · p95 21.70 · end 12.40
 verify-guard: peak 2.20x cores (contended) · 87% of 16 samples above 1.00x
 verify-guard: peak load per 60s: 11.2 18.9 22.0
-verify-guard: degraded: exported VITEST_MAX_THREADS=5 (start load 2.10x cores)
+verify-guard: degraded: exported VITEST_MAX_WORKERS=5 (start load 2.10x cores)
 verify-guard: this run FAILED at 2.20x cores, the range where the measured false failures occurred …
 verify-guard: TRIAGE: …
 verify-guard: The 1-minute average lags …
@@ -153,14 +159,14 @@ Classify a suspect failure by **what it asserts about**, not by whether an asser
 - **vitest worker RPC timeouts** (`Timeout calling "onTaskUpdate"`, Harvey#1431) can fail a run with
   **zero failed tests**. Harvey#1431's two instances happened with the lock held and `waited 0s` — the
   load came from runner jobs. The annotation classifies these; the lock cannot prevent them.
-- **`VITEST_MAX_THREADS` reaches less than it appears to.** vitest ≤ 3 reads it only for the
-  `threads` / `vmThreads` pools; it does not reach the `forks` pool (vitest 3's default, and Harvey's
-  pool on vitest 3.2.6). vitest 4 (ATC 4.1.8, AoP 4.1.10) reads only `VITEST_MAX_WORKERS`. As of
-  1.0.0 the degrade is therefore announced but has **no effect on any of the three repos' current
-  suites**. Broadening it is not a free fix: `VITEST_MAX_FORKS` / `VITEST_MAX_WORKERS` override the
-  config file's own values, so exporting `VITEST_MAX_FORKS=5` would *raise* Harvey's deliberate
-  `maxForks: 1` heavy-CLI run to five — and Harvey measured "throttling the pool does not help" for the
-  light suite (vitest.config.ts). Tracked as ci-infrastructure#4.
+- **The degrade variable reaches vitest 4 only.** Since 1.0.1 the guard exports `VITEST_MAX_WORKERS`
+  (operator decision on ci-infrastructure#4, 2026-10-19): vitest 4 (ATC 4.1.8, AoP 4.1.10) honours it;
+  vitest ≤ 3 ignores it entirely, so on Harvey (3.2.6, `forks` pool) the degrade is announced but
+  inert until Harvey reaches vitest 4. `VITEST_MAX_FORKS` was rejected deliberately: it overrides the
+  config file's values, so exporting it would *raise* Harvey's deliberate `maxForks: 1` heavy-CLI run —
+  and the same override semantics are why vitest 4 adopters with pinned-low worker counts need
+  `HARVIEUX_VERIFY_NO_DEGRADE` (see "Degrade, never refuse"). 1.0.0 shipped `VITEST_MAX_THREADS`,
+  which nothing read; it is gone, not aliased.
 - **Not yet recorded:** active colima profiles and concurrent runner jobs, which ci-infrastructure#2
   lists alongside load. 1.0.0 records load and cores only.
 - **Green runs leave no per-file margin.** vitest's default non-TTY reporter prints a file's wall time

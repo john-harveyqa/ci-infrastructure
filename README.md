@@ -14,7 +14,7 @@ It does three things, identically in every repo:
 1. **Serializes local verifies across repos** with one host-level lock at
    `~/.cache/harvieux-dev/verify.lock` — bounded, fail-open wait; stale holders stolen; skipped under
    CI and by `HARVIEUX_VERIFY_NO_LOCK=1`.
-2. **Degrades, never refuses.** At ≥ 2.0 per-core load on start it exports `VITEST_MAX_THREADS` at half
+2. **Degrades, never refuses.** At ≥ 2.0 per-core load on start it exports `VITEST_MAX_WORKERS` at half
    the cores (unless already set) and runs anyway.
 3. **Annotates every run, CI included,** with the load it ran under — start/peak/median/p95/end, peak
    as a multiple of cores, share of samples above 1.00x, per-minute peaks — plus a triage key for

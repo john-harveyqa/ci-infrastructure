@@ -266,28 +266,34 @@ describe("degrade, never refuse", () => {
   });
 
   it("never overrides a worker count the caller already chose", () => {
-    const d = degradeDecision({ env: { VITEST_MAX_THREADS: "8" }, startLoad: 40, cores: 10 });
+    const d = degradeDecision({ env: { VITEST_MAX_WORKERS: "8" }, startLoad: 40, cores: 10 });
     assert.equal(d.apply, false);
-    assert.match(d.reason, /VITEST_MAX_THREADS=8 already set/);
+    assert.match(d.reason, /VITEST_MAX_WORKERS=8 already set/);
   });
 
-  it("treats an empty VITEST_MAX_THREADS as unset", () => {
-    assert.equal(degradeDecision({ env: { VITEST_MAX_THREADS: "" }, startLoad: 40, cores: 10 }).apply, true);
+  it("treats an empty VITEST_MAX_WORKERS as unset", () => {
+    assert.equal(degradeDecision({ env: { VITEST_MAX_WORKERS: "" }, startLoad: 40, cores: 10 }).apply, true);
+  });
+
+  it("declines entirely when HARVIEUX_VERIFY_NO_DEGRADE is set", () => {
+    const d = degradeDecision({ env: { HARVIEUX_VERIFY_NO_DEGRADE: "1" }, startLoad: 40, cores: 10 });
+    assert.equal(d.apply, false);
+    assert.match(d.reason, /HARVIEUX_VERIFY_NO_DEGRADE is set/);
   });
 
   it("exports into the child's env without mutating the caller's", () => {
     const env = { PATH: "/bin" };
     const out = childEnv(env, degradeDecision({ env, startLoad: 25, cores: 10 }));
-    assert.equal(out.VITEST_MAX_THREADS, "5");
+    assert.equal(out.VITEST_MAX_WORKERS, "5");
     assert.equal(out.PATH, "/bin");
-    assert.equal(env.VITEST_MAX_THREADS, undefined);
+    assert.equal(env.VITEST_MAX_WORKERS, undefined);
     assert.equal(childEnv(env, degradeDecision({ env, startLoad: 1, cores: 10 })), env);
   });
 
   // The operator decision: this host is busy by design, so no load is high enough to refuse.
   it("still runs the command at absurd load", async () => {
-    const code = await run(["node", "-e", "process.exit(process.env.VITEST_MAX_THREADS === '5' ? 0 : 9)"], {
-      env: { ...process.env, HARVIEUX_VERIFY_NO_LOCK: "1", VITEST_MAX_THREADS: "" },
+    const code = await run(["node", "-e", "process.exit(process.env.VITEST_MAX_WORKERS === '5' ? 0 : 9)"], {
+      env: { ...process.env, HARVIEUX_VERIFY_NO_LOCK: "1", VITEST_MAX_WORKERS: "" },
       log: () => {},
       loadavg: () => 500,
       cores: 10,
@@ -443,11 +449,11 @@ describe("every run records the load it ran under", () => {
   it("records the degrade, or why it was declined, but stays silent below threshold", () => {
     assert.match(
       text({ exitCode: 0, stats: stats(25), degrade: { apply: true, perCore: 2.5, threads: 5 } }),
-      /degraded: exported VITEST_MAX_THREADS=5 \(start load 2\.50x cores\)/,
+      /degraded: exported VITEST_MAX_WORKERS=5 \(start load 2\.50x cores\)/,
     );
     assert.match(
-      text({ exitCode: 0, stats: stats(25), degrade: { apply: false, perCore: 2.5, reason: "VITEST_MAX_THREADS=8 already set" } }),
-      /not degraded: VITEST_MAX_THREADS=8 already set/,
+      text({ exitCode: 0, stats: stats(25), degrade: { apply: false, perCore: 2.5, reason: "VITEST_MAX_WORKERS=8 already set" } }),
+      /not degraded: VITEST_MAX_WORKERS=8 already set/,
     );
     assert.doesNotMatch(text({ exitCode: 0, stats: stats(1) }), /degrad/);
   });

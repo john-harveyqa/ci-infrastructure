@@ -72,7 +72,8 @@ fetch path for private git dependencies is the part of this most likely to diffe
 | --- | --- |
 | `HARVIEUX_VERIFY_NO_LOCK=1` | skip the lock for this run (still annotated) |
 | `HARVIEUX_VERIFY_WAIT_MS=<ms>` | lock wait budget before proceeding unserialized; default 2700000 (45 min) |
-| `VITEST_MAX_THREADS=<n>` | if already set, the degrade rule leaves it alone |
+| `VITEST_MAX_WORKERS=<n>` | if already set, the degrade rule leaves it alone |
+| `HARVIEUX_VERIFY_NO_DEGRADE=1` | never export the degrade variable — for runs whose config pins a low worker count, which `VITEST_MAX_WORKERS` would override upward |
 | `CI` / `GITLAB_CI` / `GITHUB_ACTIONS` | set by the runner; skips the lock |
 
 Nothing else is configurable, deliberately. Contract details: [LOCK-CONTRACT.md](LOCK-CONTRACT.md).
@@ -90,5 +91,7 @@ Nothing else is configurable, deliberately. Contract details: [LOCK-CONTRACT.md]
   greps the old header needs updating. Sampling stays at 10s.
 - **AoP** — new adoption. AoP's verify was the measured load *source* of the 2026-10-17 cross-repo
   failure, so AoP taking the lock is what makes the lock function.
-- **All three** — the degrade export (`VITEST_MAX_THREADS`) has no effect on any current suite; see
-  LOCK-CONTRACT.md, "Known gaps", and ci-infrastructure#4. It is harmless to adopt with it in place.
+- **All three** — since 1.0.1 the degrade exports `VITEST_MAX_WORKERS` (ci-infrastructure#4): live on
+  ATC and AoP (vitest 4), inert on Harvey until vitest 4. vitest 4 repos with a config-pinned low
+  worker count on specific runs should set `HARVIEUX_VERIFY_NO_DEGRADE=1` for those runs; see
+  LOCK-CONTRACT.md, "Degrade, never refuse".
